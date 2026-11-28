@@ -25,7 +25,7 @@ PixAI's official "General manga linework" style block contains "prominent sound 
 NL clause (verbatim, end of every prompt — skeleton ⑥):
 > No speech bubbles, no text, no captions, no lettering, no sound-effect or onomatopoeia lettering, no comic panels, no watermark, no signature.
 
-Negative field (PixAI engines that have one — Haruka, Tsubaki.1, Tsubaki.2 Pro/Ultimate; see `engines.md`):
+Negative field (PixAI engines that have one — Haruka, Tsubaki.1, Tsubaki.2 Pro/Ultimate; see `engines.md`). **Retry list:** the first attempt uses the short core in `cost-pipeline.md` §1 (`text, watermark, signature, speech bubble`); use this full list once a bubble or text has actually appeared:
 ```
 speech bubble, thought bubble, text, english text, japanese text, caption, subtitled, onomatopoeia, sound effects, comic, manga panel, 4koma, panel border, signature, watermark, artist name, logo
 ```

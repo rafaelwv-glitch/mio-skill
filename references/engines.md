@@ -9,7 +9,7 @@ Sources (checked 2026-10-07): PixAI Docs — Tsubaki.3 overview, Tsubaki.3 Promp
 | Engine ID | Architecture | Prompt style | Best for | Reference image | Negative field | Seed |
 |---|---|---|---|---|---|---|
 | `GROK` | Grok Imagine | Natural language | Default; native in chat/canvas | up to 3 (edit) | no — inline NO-TEXT clause | not exposed — use refs |
-| `TSUBAKI3` | PixAI DiT, flagship | NL (any language; keep technical terms in English) | Consistency sets, EXT assets via reference slot, any style, design sheets, lighting | yes — prompt-box ref (`@image1`) + base image | not documented (unverified) — inline clause | not documented |
+| `TSUBAKI3` | PixAI DiT, flagship | NL (any language; keep technical terms in English) | Consistency sets, EXT assets via reference slot, any style, design sheets, lighting | yes — prompt-box ref (`@image1`) + base image | v2 API accepts `negativePrompt` (effect undocumented) — keep the inline clause | v2 API: yes (`seed` in, `outputs.seed` out); batch 1 or 4 |
 | `TSUBAKI2` | PixAI DiT (Mar 2026) | NL | Multi-character, glossy house look, style presets | **no** | Pro/Ultimate only | yes |
 | `TSUBAKI1` | PixAI DiT | NL | Fine prompt following, cheaper | yes | yes | yes |
 | `HARUKA` | PixAI SDXL (Haruka v2) | **Danbooru tags** | Classic anime, best hands/eyes, SDXL LoRA stacking | yes | yes | yes |
@@ -22,6 +22,8 @@ Other PixAI models named in PixAI's 2026 guide (Mio uses them only when asked): 
 
 **Name clash:** PixAI's mascot and its "Mio.2" assistant are also called Mio, and Tsubaki.2 can recall PixAI characters by name (`character: mio_(pixai)`). Never write "Mio" (or `Mio-A`) in a PixAI prompt; use `CHAR-A`, `CHAR-B`, and open DiT prompts with `character: original,`.
 
+**Cost pipeline (all engines):** tight negatives + weights capped at 1.3, lock-file cache, coarse draft → one final, batched candidates, seed pinning — what each engine can and cannot do is tabulated in `cost-pipeline.md` §0.
+
 ## GROK (default)
 
 - English natural-language paragraphs in skeleton order (SKILL §4). No weights, no tag soup.
@@ -30,6 +32,7 @@ Other PixAI models named in PixAI's 2026 guide (Mio uses them only when asked): 
 - Agent/Canvas: branch every storyboard frame from the **anchor node** (ISO), never from the previous frame. Drop the ISO sheet (and, for EXT assets, the original) on the canvas.
 - Isolating an EXT asset: use **edit** ("remove the background, keep everything else unchanged") before trying a redraw; unsuitable source pose → pose edit first (`original-art.md` §3).
 - Grok tends to pull redraws toward a clean, flat, matte commercial anime look and slimmer figures (observed in the same test): for glossy sources always send the rendering-fidelity tokens and `[IDENTITY-COLOURS]` (`original-art.md` §1).
+- **Cost pipeline on Grok** (`cost-pipeline.md`): no weights and no negative field → short clean line + the NO-TEXT clause only; lock file stores ref paths (re-attached every call; no server-side ref IDs); GenerateImage takes one description → one image (no `n`, no seed, no resolution control), so "batch" = parallel calls with one differing delta field, the picked candidate **is** the final, and variations are **edits of the pick**, not seed re-rolls.
 - Classifier notes: adult tokens first; avoid tripwords in `heat.md`; overflags are fixed by medium/crop/camera, not by removing clothing detail.
 
 ## Grok Bot runtime — GenerateImage tool (observed behaviour)
@@ -64,7 +67,20 @@ Prompt rules (official guide + workflow):
 8. Official quality line used in PixAI's own prompts, good to append: "consistent face, hairstyle and costume, correct anatomy, natural hands and feet, no duplicated limbs, no random outfit changes, no watermark, no signature, no text."
 - Reference-image generation from one ref: figure/plush, colour line art from a style ref, swap character into a base image, outfit ref + character ref, pose ref + character ref, composition sketch + character ref, mood studies, turnaround, 3×3 expression sheet. (Four-panel manga and sticker sets also exist — not used while `bubbles=OFF`.)
 - Official style blocks: see `styles.md` → `TSU3`. Strip "prominent sound effects" from the manga block.
-- LoRA: PixAI's LoRA training docs list SD1.5 / SDXL / DiT.1 / DiT.2 only; the Tsubaki.3 FAQ mentions LoRAs/Recipes and some user LoRA pages carry a "DiT.3" tag → **Tsubaki.3 LoRA support unverified**; don't promise it. Negative-prompt field, seed, steps for Tsubaki.3: **not documented** — Mio writes negatives inline.
+- LoRA: PixAI's LoRA training docs list SD1.5 / SDXL / DiT.1 / DiT.2 only; the Tsubaki.3 FAQ mentions LoRAs/Recipes and some user LoRA pages carry a "DiT.3" tag → **Tsubaki.3 LoRA support unverified**; don't promise it. Tsubaki.3 via the PixAI v2 API (checked 2026-11-28): `negativePrompt` and `seed` are accepted (`outputs.seed` comes back; measured equal to the requested seed) and `batchSize` is 1 or 4; steps/CFG/sampler are **not** settable; effect of `negativePrompt` on Tsubaki.3 is not documented by PixAI, so Mio still ends the positive prompt with the clean clause. Cost pipeline, weights cap and tight negatives: `cost-pipeline.md`.
+
+### TSUBAKI3 house-style default — `T3U-HOUSE` (user default, 2026-11-28)
+Default PixAI prompt set for the café-woman test character (PixAI house-style test series, best = F6). Reuse for any PixAI JC bot art unless a canvas says otherwise. Cost pipeline (`cost-pipeline.md`) is the default way to run it: lock file + scene delta, pro draft → one ultra final, seed pinned.
+- **Params (final):** Tsubaki.3 `2024383379556065549`, `mode: ultra`, 1728×2304 (largest 3:4 under the 4 MP cap; 1872×2496 is rejected), `batchSize: 1`, `promptHelper: disable`, seed 28110101 (same seed family per set). Cost ≈ 11,000 credits/image (measured, 2 refs).
+- **Params (draft, coarse stage):** same model/lock/refs, `mode: pro`, 1056×1408, `batchSize: 4` for composition candidates (pro 1056×1408 single ≈ 4,200 / 5,100 / 6,000 credits with 0 / 1 / 2 refs; batch-4 with refs not yet measured — measure once). Judge composition on the draft, style on the final only.
+- **Not settable on Tsubaki.3:** steps, CFG, sampler (v2 `sampling` is SDXL/SD1.5 only). "28 steps · CFG 6 · Euler a" is the SDXL recipe (Haruka, Hoshino, Vast) only — don't send it, don't claim it. No upscale parameter on v2 `/image/create`; ultra is already 1728×2304.
+- **Style refs (`contextImages`, style only, max 3, no strength param):** R1 and R2 = the two house style reference images (local files, kept outside this repo; media IDs cached in the lock so they are not re-uploaded). For a multi-shot scene, swap R1/R2 for the approved lock still of the character (identity + style). No `style` preset (presets override the refs). No house LoRA exists on PixAI.
+- **Character lock (café woman):** original adult woman, mature face, 25, adult proportions; long wavy dark violet hair in a loose side ponytail with face-framing locks; teal eyes; cream cable-knit sweater, closed high collar, short placket of exactly three round cream buttons; clear skin, no earrings.
+- **Style block (append verbatim):** "Polished high-end modern anime key visual pushed toward a dense house look: heavier confident dark-brown lineart with slightly thicker outer contours, dense ornamental interior line detail, fine dense strand-clumped glossy hair with many individual flyaways and cool-violet sheen bands, hard cel shadows over smooth airbrushed gradients, shiny skin, glossy lips, large glossy anime eyes with layered highlights and a single bright catchlight, satin skin with crisp specular highlights, masterpiece, best quality, very aesthetic." Lighting: "warm cinematic window light, strong rim light, volumetric lighting, deep warm brown shadows, never pure black."
+- **Ref line:** "Images 1 and 2 are style references only: take ONLY the rendering style, line weight, shading, gloss and lighting. Do not take the characters, poses, outfits, props or backgrounds."
+- **Negative (tight, 2026-11-28):** `animal ears, kemonomimi, tail, child, loli, young face, photorealistic, 3d render, freckles, scars, steam, silhouette, mole, cheek mark, earrings, bad anatomy, bad hands, extra fingers, missing fingers, extra limbs, text, watermark, signature, speech bubble, lowres, blurry`. This replaces the 40-term F6 list (kept in the test series). Dropped as redundant/scene-specific: `semi-realistic`, `childlike`, `shota`, `beauty_mark`, `blemish`, `deformed hands`, `fused fingers`, `jpeg artifacts`, `chalkboard`, `open shirt`, `writing`, `letters`. Untested as a swap — compare the first take against the old list once. Re-add a dropped term to the scene delta only when its drift shows up.
+- **Known drift (write against it):** button count grows (keep "exactly three"), earrings and chalkboards creep back, small cheek mark inherited from refs; steam needs a positive "no steam, still coffee surface".
+- **Boundary:** Haruka/Hoshino/Tsubaki.2 and the `glossy-glass-anime`/`bold-line-soft-color` presets drift softer; `korean-style` + painterly = outside the house look.
 
 ## TSUBAKI2
 
@@ -81,12 +97,12 @@ Prompt rules (official guide + workflow):
 - **Tag-based**, comma-separated Danbooru tags. Order: quality → subject count → character tags → outfit → pose → camera → setting → light.
 - Quality head (Illustrious-family convention, community): `masterpiece, best quality, very aesthetic, absurdres`.
 - Subject: `1woman, solo, adult, mature female` (then features). For two: `1woman, 1man`. (Rafael 2026-10-26: never `1girl`.)
-- Emphasis syntax: `(token:1.2)`; keep weights 1.1–1.4.
+- Emphasis syntax: `(token:1.2)`. Default is no weights; emphasise only after a drift, one term per retry, **cap 1.3** (`cost-pipeline.md` §1).
 - **Model-page defaults (verified):** steps **28**, sampler **Euler a**, CFG **5**. Allowed samplers (API): Euler a, Euler, LMS, Heun, DPM2 Karras, DPM2 a Karras, DDIM, DPM++ 2M Karras, DPM++ 2S a Karras, DPM++ SDE Karras, DPM++ 2M SDE Karras, Restart. CFG 6–7 for stricter following and VAE PPPAnimix are community advice **(unverified)**.
 - Default negative on the model page already contains `text, artist name, signature, watermark, username` — and also `simple background`: **remove `simple background` for ISO sheets** (Mio wants a plain backdrop). Mio's negative: `lowres, bad anatomy, bad hands, missing fingers, extra digit, fewer digits, worst quality, low quality, jpeg artifacts, photorealistic, 3d, blurry` + `child, loli, teen` + the NO-TEXT tag list (`no-text.md`).
 - LoRA: SDXL only. Copy the trigger word. PixAI default weight **0.7**; stacking → character ~0.8, style ~0.5. One LoRA to test, then add.
 - Reference strength: 0.1–0.3 keep, 0.3–0.5 style transfer, 0.5–0.7 sketch-to-finish **(community guidance, unverified)**. For EXT assets stay at the low end so the source rendering survives.
-- Tools: Face Fix, HiRes detail, Variation, Upscale available.
+- Tools: Face Fix, HiRes detail, Variation, Upscale available on the site (the older v1 task API also has `upscale` Hires Fix, longest side ≤ 2048, extra charge; v2 `/image/create` has none). For the draft → final route see `cost-pipeline.md` §3.
 
 ## HOSHINO v1 / v2 (SDXL)
 

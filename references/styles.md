@@ -53,6 +53,7 @@ lowres, worst quality, low quality, bad anatomy, bad hands, extra fingers, missi
 ```
 
 #### PixAI / Mio: Tsubaki.3
+_Cost note: the negative below is the long, historical JC-KEYART list; on a lock file use the short core + the lock's own exceptions (`cost-pipeline.md` §1)._
 ```
 character: original, a single [FORMAT] illustration. [CANVAS-STYLE block verbatim]. [FORMAT framing line]. [CHARACTER: adult, 25+, mature face, head-to-body 1:7, hair, eyes, outfit, pose]. Props: [exactly N named props, which hand]; no other props, nothing else in the hands. Setting: [named location and furniture]; no other props. The light does not change skin tone or hair colour. No speech bubbles, no text, no captions, no lettering, no sound-effect or onomatopoeia lettering, no comic panels, no watermark, no signature. Correct hands, five fingers, no extra limbs.
 ```

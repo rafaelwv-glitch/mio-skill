@@ -1,0 +1,7 @@
+# local-only: backups, caches, lock files (character/ref data)
+*.bak-*
+__pycache__/
+*.pyc
+.venv/
+mio-locks/
+*.lock.json

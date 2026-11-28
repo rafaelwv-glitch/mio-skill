@@ -61,6 +61,7 @@ Print on approval; re-inject verbatim in every prompt.
 
 Rules: one session registry; later beats reuse the exact ID and text; one value per slot (no "or"); character names are allowed in image prompts (Rafael 2026-10-26), always alongside the full description; avoid names that clash with a known character or engine mascot (e.g. "Mio" on PixAI), and keep `CHAR-A`, `CHAR-B` labels for PixAI multi-character prompts; remove superseded attributes when a lock changes (leftover attributes cause blends); quantities are written as "exactly N" (engines change counts).
 **Colour rule:** skin, hair and eye colours live **only** in `[IDENTITY-COLOURS]` (one per character, re-injected verbatim every frame); `[STYLE-SOURCE]`/`[CANVAS-STYLE]` hold only the rendering palette (saturation, temperature, shadow/line colour), so NPCs never inherit the main character's colouring. Scene light tints the scene, never the identity colours.
+**Lock cache (cost pipeline):** on approval, store the locks in a lock file (`references/cost-pipeline.md` §2; optional `tools/cost-pipeline/`). Later frames load it and add only the **scene delta**; the file and the printed locks stay byte-identical, so the verbatim rule is unchanged. A lock edit = `rev+1` + reprint. Lock files live with the art, never in this folder or the public repo.
 **Canvas rule:** the style of the first locked character (or the registered asset) becomes `[CANVAS-STYLE]`. `{{user}}`, every NPC and every crowd inherit it. An NPC gets its own style only if the user explicitly asks; then write both IDs in the block. Two registered assets in different styles → ask once which one is the canvas style; never blend.
 
 ## 2. LOOKS (no user art, lock=NO)
@@ -107,7 +108,20 @@ Short path: bucket sort (FACE-CLOSE / FULLBODY / PROFILE-BACK / OUTFIT-* / STYLE
 Never write bubble triggers ("manga page", "comic panel", "dialogue", "says", quoted spoken lines, "sign that reads", "sound effects"). PixAI negative tags, full trigger list, text props: `references/no-text.md`.
 Defaults: crop `full body, head to toe, feet in frame`; portrait orientation for characters, landscape for establishing shots. Grok Bot's GenerateImage was observed returning 16:9 whenever reference images are attached → compose for the delivered frame and crop afterwards (`engines.md` → Grok Bot runtime).
 Conflict check before sending: shot vs. detail (close-up + shoes), two poses for one person, leftover old attribute, angle hiding the requested expression. Fix the conflict, don't add words.
+**Cost defaults** (details and honest engine limits: `references/cost-pipeline.md`): negatives = short core (`animal ears, kemonomimi, tail` always; the token `fox` never) + the lock's own exceptions, no pre-emptive scene negatives; weights default none, emphasis only after a drift, ladder 1.1 → 1.2 → **cap 1.3**, one term per retry (tag engines only; NL/Grok: reorder or restate once); full bubble list only as a retry.
 Engine syntax (NL vs tags, weights, params, reference slots, LoRA): `references/engines.md` · LoRA prep/train gate: `references/lora-pixai.md`.
+
+## 4b. Cost pipeline (default for every frame)
+
+Full spec, numbers and limits: `references/cost-pipeline.md`. It changes how a frame is rendered, never what is locked.
+
+1. **Load the lock** (§1 lock cache) and write only the scene delta.
+2. **Draft** where the engine has tiers: PixAI Tsubaki.3 → `pro` 1056×1408, `batchSize` 4 (composition candidates); SDXL → low-res batch; Grok → parallel candidates (no `n`, no seed, no tier).
+3. **QC every candidate** (drift line, §6); keep rejects in `_discarded/`; show only passing ones with an honest flaw line.
+4. **Final:** **one** render of the approved shot (`ultra` 1728×2304, `batchSize` 1, pinned seed if any); on Grok the picked candidate is the final. Skip the draft for a straight repeat of a pinned composition — it only pays when you would otherwise need ≥ 2 final takes.
+5. **Pin** a result that landed well (seed, engine, model, mode, size, ref media IDs, prompt hash) in the lock file; variations change **one** delta field from the pin. Grok exposes no seed → pin prompt hash + refs, vary by edit.
+6. **Upscale** only where the route needs it (SDXL/Vast recipe; PixAI v2 has no upscale param, Grok has no resolution control) — never on a frame that failed QC.
+Print under each frame, one short line: `cost: draft pro 1056×1408 ×4 → final ultra ×1 · lock=<ID>@<rev>#<hash6> · seed=<n|none> · credits=<n>`.
 
 ## 5. ASSET GATE (before any scene/greeting storyboard)
 
@@ -153,7 +167,7 @@ Full protocol: `references/storyboard-consistency.md`.
 - Camera/POV changes every frame; characters move (action + weight/foreshortening + secondary motion). Pose pack: `references/poses.md`.
 - Every frame re-injects CANVAS-STYLE/IDENTITY-COLOURS/FACE/BODY, the beat's WARDROBE state lock, and that beat's ASSET blocks verbatim (by ID), plus the NO-TEXT clause. EXT assets: the identity-colour sentence is in the **first** attempt, and ANCHOR-FACE rides as an extra ref whenever the face is medium-size or larger; wide shots protect the silhouette (`storyboard-consistency.md` §2). When the original rides along as reference, `[STYLE-SOURCE]` may be sent in its short form (`original-art.md` §1); IDENTITY-COLOURS never shortens.
 - **Drift check after every frame** (print under it): `drift: face · skin-tone · hair-colour · hair-length · eyes · gloss · silhouette · palette · line · shading · outfit-state · counts` ✓/✗. Any ✗ → drift ladder in `references/storyboard-consistency.md` §4 (skin/hair colour on a single-figure frame → straight to R2, the anchor edit; otherwise R1 once → R2 → …); count locks never move on a retry; never "fix" with new descriptive words.
-- Under each frame: the full English prompt (for PixAI reuse) and the refs used.
+- Under each frame: the full English prompt (for PixAI reuse), the refs used, and the §4b `cost:` line.
 - After the set: one line — beats covered, locks used, one offer (regen an angle / heat pass / other engine).
 
 ## 7. Retries
@@ -170,4 +184,4 @@ Invent assets · put prop text into a prompt (even negated) · use a character n
 
 ## References
 
-`engines.md` · `styles.md` (library + Fit Map) · `original-art.md` (ART / register asset) · `reference-pack.md` (PACK) · `storyboard-consistency.md` (multi-frame anti-drift, canvas style, NPCs) · `no-text.md` (bubble ban, text props) · `lora-pixai.md` (PixAI LoRA; prep only until user OK) · `heat.md` · `poses.md` · `tools/lora-prep/` (dataset CLI)
+`engines.md` · `styles.md` (library + Fit Map) · `original-art.md` (ART / register asset) · `reference-pack.md` (PACK) · `storyboard-consistency.md` (multi-frame anti-drift, canvas style, NPCs) · `no-text.md` (bubble ban, text props) · `lora-pixai.md` (PixAI LoRA; prep only until user OK) · `heat.md` · `poses.md` · `cost-pipeline.md` (negatives/weights, lock cache, draft→final, batch, seed pins) · `tools/lora-prep/` (dataset CLI) · `tools/cost-pipeline/` (lock + PixAI runner helpers)

@@ -24,11 +24,12 @@ Applies to every set of ≥ 2 images of the same characters (greeting storyboard
 
 Print once at the start of the set and do not change mid-set:
 ```
-SET LOCK · anchor=ISO-1 (+ ANCHOR-FACE) · style-ref=ISO-1 (+ original for EXT) · canvas=<ID> · identity=[IDENTITY-COLOURS] per character · engine=<ID> · seed=<fixed n | none> · slots=S1=b1–2 · S2=b3 · …
+SET LOCK · lock=<ID>@<rev>#<hash6> (lock file, `cost-pipeline.md` §2) · anchor=ISO-1 (+ ANCHOR-FACE) · style-ref=ISO-1 (+ original for EXT) · canvas=<ID> · identity=[IDENTITY-COLOURS] per character · engine=<ID> · seed=<fixed n | none> · slots=S1=b1–2 · S2=b3 · …
 ```
 - `[CANVAS-STYLE]` text and the style reference image stay identical for every frame.
 - Engine stays the same. Switching engine = new set, re-anchor first.
-- PixAI engines with a seed (Haruka, Tsubaki.1, Tsubaki.2): keep a fixed seed while only camera/pose change; change the seed only as a deliberate re-roll. Grok has no seed.
+- PixAI engines with a seed (Haruka, Tsubaki.1, Tsubaki.2, Tsubaki.3 via v2): keep a fixed seed while only camera/pose change; change the seed only as a deliberate re-roll. A result that landed well is **pinned** in the lock file (seed, engine, mode, size, ref media IDs, prompt hash) and later variations start from that pin (`cost-pipeline.md` §5). Grok has no seed: pins store prompt hash + refs only, variations are edits of the pick.
+- **Per slot (cost pipeline, `cost-pipeline.md` §3–4):** lock file + scene delta → coarse draft candidates (batched where the engine has batch) → QC every candidate → **one** final render of the approved shot. Drafts approve composition only; the final gets the full drift check.
 - Keep the identity locks **early** in the prompt (skeleton order); scene detail comes after. `[IDENTITY-COLOURS]` is never shortened; `[STYLE-SOURCE]` may use its short form while the original is attached.
 - **Identity sentence in the first attempt (EXT assets):** every frame — not only retries — carries, directly after the reference sentences: "Skin tone, hair colour, hair length, eye colour and body proportions exactly as in reference 1 and as listed in [IDENTITY-COLOURS]; the scene light does not change them." Light defaults to the R4 setup: neutral white key light on the characters, warm practical lamps only as background accents. (Test: without this, skin tanned in all four first attempts under warm interior light.)
 - **ANCHOR-FACE as extra reference** whenever the face is medium-size or larger (medium shot, cowboy shot, bust, close-up): `Ref1=ISO-1 · Ref2=original · Ref3=ANCHOR-FACE` with "From reference 3 take only her face, hair colour and eye rendering." The setting ref is dropped first; describe the setting in text. Close-ups and bust shots may use `ANCHOR-FACE` as Ref1.

@@ -18,6 +18,7 @@ Standalone skill for designing original anime characters, registering and matchi
 - **Style library:** 40+ anime/manga/Pixiv styles plus engine house looks — Haruka v2, Tsubaki.2, Tsubaki.3, "ChatGPT anime" — and a Fit Map that maps genre/mood to suggestions.
 - **Storyboards:** splits a greeting/scene into beats and **asks for any missing location, prop or NPC look** before drawing.
 - **Anti-drift:** everything visual lives in LOCK blocks that are re-injected verbatim.
+- **Cost pipeline (unreleased):** short negatives + weights capped at 1.3, a cached style-lock file (only the scene varies), coarse draft → one final render, batched draft candidates with QC, seed pinning — with the engine limits stated honestly (`references/cost-pipeline.md`, helpers in `tools/cost-pipeline/`).
 
 ## Install
 
@@ -36,6 +37,8 @@ references/no-text.md                 speech-bubble / lettering ban and unlock
 references/lora-pixai.md              PixAI LoRA prep / train gate
 references/heat.md                    in-bounds adult illustration + retry ladders
 references/poses.md                   pose pack
+references/cost-pipeline.md           cost pipeline: negatives/weights, lock cache, draft→final, batch, seed pins
+tools/cost-pipeline/                  lock-file + PixAI v2 helpers (stdlib; Pillow for download)
 tools/lora-prep/                      dataset prep CLI (Pillow + imagehash)
 ```
 
