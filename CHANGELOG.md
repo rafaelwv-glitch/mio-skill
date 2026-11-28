@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 2026-11-28
+## 2.4.0 — 2026-11-28
 - **PixAI house default `T3U-HOUSE`** (`references/engines.md`, under TSUBAKI3): Tsubaki.3 ultra 1728×2304 E3/F6 recipe with R1+R2 style refs, café-woman character lock, style block, negatives, drift notes. Steps/CFG/sampler documented as not settable on Tsubaki.3.
 - **Cost pipeline (five default savings)** — new `references/cost-pipeline.md`, wired into `SKILL.md` (§1 lock cache, §4 cost defaults, new §4b, §6 per-frame `cost:` line), `engines.md`, `no-text.md`, `storyboard-consistency.md`, `styles.md`. Engine limits are written down, not hidden: Tsubaki.3 has no steps/CFG/sampler and `contextImages` have no strength; PixAI v2 `/image/create` has no upscale parameter (v1 `upscale` Hires Fix exists, untested on Tsubaki.3); v2 `batchSize` is 1 or 4; GenerateImage has no `n`, seed or resolution control; credits track mode/size/refs/batch, not prompt length (so items 1–2 save re-rolls and time, items 3–4 save credits).
   1. **Tight negatives, capped weights:** ~18-term negative core (`animal ears, kemonomimi, tail` always; never the token `fox`), lock-level exceptions only, drift negatives only after the drift is seen, full bubble list only as a retry; weights default none, emphasis ladder 1.1 → 1.2 → **cap 1.3**, one term per retry, tag/SDXL engines only. `T3U-HOUSE` negative cut from 40 to 26 terms (untested swap — compare once). Haruka emphasis "1.1–1.4" → cap 1.3. Grok: short clean line + NO-TEXT clause only.
@@ -9,7 +9,7 @@
   4. **Batched candidates:** PixAI `batchSize` 4 for drafts only (measured pro 1536×864 ×4 = 7,200 credits; same-size single not measured), finals stay batch 1; every candidate goes through QC; Grok = parallel calls (no amortisation).
   5. **Seed pinning:** `pins[]` in the lock file (seed from `outputs.seed`, engine, model, mode, size, batch index, ref media IDs, prompt/negative hashes, lock hash, credits). One seed per task (batch images share it); Tsubaki.3 seed reproducibility not verified; Grok returns no seed (pin = prompt hash + refs, vary by edit).
   - **Helpers:** `tools/cost-pipeline/` — `mio_lock.py` (init/check/compose/pin, offline; refuses weights > 1.3, missing mandatory negatives, token `fox`) and `mio_pixai.py` (PixAI v2 `task`/`submit`, `--dry-run`; submit spends credits). Create/poll/download path not re-run end to end.
-  - `T3U-HOUSE` entry: local file paths for the style refs removed (public repo); draft params added. Version number **not bumped** (still 2.3.0, entry stays Unreleased).
+  - `T3U-HOUSE` entry: local file paths for the style refs removed (public repo); draft params added.
 
 ## 2.3.0 — 2026-10-29
 - **New default style `JC-KEYART`** (dense glossy dark high-fantasy anime key art), locked by the user: style block, prop rule ("exactly N props, no other props"), full-body framing, framing variants (3:4 bio, 16:9 / 9:16 greeting, 1:1 PFP), JC (Yuzz Highball), Tsubaki.3 and Grok Imagine templates with negatives (`references/styles.md`).

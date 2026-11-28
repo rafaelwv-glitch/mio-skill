@@ -2,7 +2,7 @@
 
 Standalone skill for designing original anime characters, registering and matching existing art (your own or generated elsewhere), and storyboarding scenes as images. Runs natively in Grok Imagine (Agent/Canvas) and writes copy-ready prompts for PixAI engines (Tsubaki.3/2/1, Haruka v2, Hoshino, Reference Pro).
 
-**Version 2.3.0**
+**Version 2.4.0**
 
 ## What it does
 
@@ -18,7 +18,7 @@ Standalone skill for designing original anime characters, registering and matchi
 - **Style library:** 40+ anime/manga/Pixiv styles plus engine house looks — Haruka v2, Tsubaki.2, Tsubaki.3, "ChatGPT anime" — and a Fit Map that maps genre/mood to suggestions.
 - **Storyboards:** splits a greeting/scene into beats and **asks for any missing location, prop or NPC look** before drawing.
 - **Anti-drift:** everything visual lives in LOCK blocks that are re-injected verbatim.
-- **Cost pipeline (unreleased):** short negatives + weights capped at 1.3, a cached style-lock file (only the scene varies), coarse draft → one final render, batched draft candidates with QC, seed pinning — with the engine limits stated honestly (`references/cost-pipeline.md`, helpers in `tools/cost-pipeline/`).
+- **Cost pipeline (2.4.0):** short negatives + weights capped at 1.3, a cached style-lock file (only the scene varies), coarse draft → one final render, batched draft candidates with QC, seed pinning — with the engine limits stated honestly (`references/cost-pipeline.md`, helpers in `tools/cost-pipeline/`).
 
 ## Install
 

@@ -1,4 +1,4 @@
-# Cost pipeline — five default savings (Unreleased, 2026-11-28)
+# Cost pipeline — five default savings (2.4.0, 2026-11-28)
 
 Mio's default workflow spends as little generation as the engine allows without changing a single lock. Five parts: **(1)** short negatives + capped weights, **(2)** a cached style lock so only the scene varies, **(3)** coarse draft → one final render, **(4)** batched candidates, **(5)** seed pinning. Nothing here relaxes a Hard Limit, the NO-TEXT clause, a LOCK, QC, or the drift check.
 
